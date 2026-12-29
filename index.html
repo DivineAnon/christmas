@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Damai Natal: Perayaan Natal & Kisah Sinterklas</title>
+  <meta name="description" content="Merayakan kelahiran Yesus Kristus bersama umat Katolik dan Kristen, dengan kisah Sinterklas dalam animasi 3D." />
+  <meta name="theme-color" content="#0b1028" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="id_ID" />
+  <meta property="og:title" content="Damai Natal: Perayaan Natal & Kisah Sinterklas" />
+  <meta property="og:description" content="Merayakan kelahiran Yesus Kristus bersama umat Katolik dan Kristen, dengan kisah Sinterklas dalam animasi 3D." />
+  <!-- shortcut: og:image needs an absolute URL; add <meta property="og:image" content="https://domain-anda/og.jpg"> once the site has a domain -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1028'/%3E%3Cpath d='M32 6l5 21 21 5-21 5-5 21-5-21-21-5 21-5z' fill='%23f5c76b'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,800;1,600&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/style.css" />
+  <style>
+    html { scroll-behavior: smooth; font-size: 106.25%; } /* Alegreya Sans runs small: 17px base */
+    body { background: radial-gradient(ellipse at top, #1b2350 0%, #0b1028 60%); }
+    .panel { background: rgba(8, 12, 32, .82); }
+    .reveal { opacity: 0; transform: translateY(24px); transition: opacity .8s ease, transform .8s ease; }
+    .reveal.show { opacity: 1; transform: none; }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .reveal { opacity: 1; transform: none; transition: none; }
+    }
+  </style>
+</head>
+<body class="font-sans text-slate-100 antialiased">
+  <canvas id="scene" class="fixed inset-0 w-full h-full pointer-events-none" aria-hidden="true"></canvas>
+
+  <!-- Layar pembuka: browser baru mengizinkan suara setelah ada klik -->
+  <dialog id="opening" aria-labelledby="opening-title" class="rounded-3xl border border-gold/40 bg-night p-8 text-center text-slate-100 shadow-2xl w-[min(90vw,420px)] backdrop:bg-night/80">
+    <h2 id="opening-title" class="font-serif text-3xl font-extrabold text-gold">✦ Damai Natal</h2>
+    <p class="mt-3 text-sm text-slate-300">Selamat datang. Mari merayakan Natal bersama.</p>
+    <button id="opening-enter" type="button" autofocus class="mt-6 rounded-full border border-gold bg-gold/10 px-6 py-3 text-gold hover:bg-gold/20 transition">Masuk &amp; Rayakan Natal</button>
+  </dialog>
+
+  <header class="fixed top-0 inset-x-0 z-30 bg-gradient-to-b from-night/90 to-transparent">
+    <nav class="mx-auto max-w-6xl flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 md:px-5 py-3 md:py-4">
+      <a href="#beranda" class="font-serif text-xl font-extrabold tracking-wide text-gold">✦ Damai Natal</a>
+      <div class="md:order-last flex items-center gap-2">
+      <button id="music" type="button" aria-pressed="false" aria-controls="player" class="flex items-center gap-2 rounded-full border border-gold/50 bg-night/60 px-3 py-1.5 text-xs md:text-sm text-gold hover:bg-gold/10 transition">
+        <span id="music-icon" aria-hidden="true">♪</span><span id="music-label">Putar Musik</span>
+      </button>
+      </div>
+      <ul class="w-full md:w-auto order-last md:order-none flex gap-4 md:gap-6 text-xs md:text-sm text-slate-200 overflow-x-auto whitespace-nowrap">
+        <li><a class="hover:text-gold" href="#kisah">Sinterklas</a></li>
+        <li><a class="hover:text-gold" href="#kelahiran">Kisah Natal</a></li>
+        <li><a class="hover:text-gold" href="#makna">Makna Natal</a></li>
+        <li><a class="hover:text-gold" href="#tradisi">Tradisi</a></li>
+        <li><a class="hover:text-gold" href="#jadwal">Jadwal</a></li>
+        <li><a class="hover:text-gold" href="#ucapan">Ucapan</a></li>
+        <li><a class="hover:text-gold" href="#hitung">Hitung<span class="hidden md:inline"> Mundur</span></a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Pemutar resmi YouTube: "Natal Milik Kita Semua" diputar langsung dari YouTube -->
+  <div id="player" class="hidden fixed z-40 right-3 md:right-5 top-24 md:top-20 w-[min(94vw,440px)] rounded-2xl border border-gold/40 bg-night/90 p-2 shadow-2xl" role="region" aria-label="Pemutar musik">
+    <div class="flex items-center justify-between px-2 pb-2 text-sm text-gold">
+      <span>♪ Natal Milik Kita Semua</span>
+      <button id="player-close" type="button" class="rounded-full px-2 py-1 text-slate-300 hover:text-gold" aria-label="Sembunyikan pemutar (musik tetap berputar)">✕</button>
+    </div>
+    <iframe id="yt" title="Pemutar YouTube: Natal Milik Kita Semua" referrerpolicy="strict-origin-when-cross-origin" data-src="https://www.youtube.com/embed/K2g_MTlLI0s?autoplay=1&loop=1&playlist=K2g_MTlLI0s&playsinline=1" class="block w-full h-[200px] rounded-xl bg-black" allow="autoplay; encrypted-media" loading="lazy"></iframe>
+  </div>
+
+  <main class="relative z-10">
+    <!-- HERO -->
+    <section id="beranda" data-scene="0" class="min-h-[100svh] flex items-end md:items-center px-4 md:px-5 pb-5 md:pb-0">
+      <div class="mx-auto max-w-6xl w-full">
+        <div class="max-w-xl panel rounded-3xl border border-white/10 p-6 md:p-10 reveal">
+          <h1 class="font-serif text-[2rem] md:text-6xl font-extrabold leading-tight">Damai di Bumi, Sukacita bagi Semua</h1>
+          <p class="mt-5 text-slate-300 leading-relaxed text-[15px] md:text-base">Mari merayakan kelahiran Yesus Kristus bersama umat Katolik dan Kristen, sambil mengikuti kisah Sinterklas dalam animasi 3D.</p>
+          <div class="mt-6 md:mt-8 flex flex-wrap gap-3">
+            <a href="#kisah" class="rounded-full bg-holly px-5 md:px-6 py-3 font-semibold hover:bg-red-700 transition">Mulai Kisah ↓</a>
+            <a href="#makna" class="rounded-full border border-gold/60 px-5 md:px-6 py-3 font-semibold text-gold hover:bg-gold/10 transition">Makna Natal</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KISAH SINTERKLAS -->
+    <div id="kisah">
+      <section data-scene="1" class="min-h-[100svh] flex items-end md:items-center px-4 md:px-5 pb-5 md:pb-0">
+        <div class="mx-auto max-w-6xl w-full">
+          <article class="max-w-lg panel rounded-3xl border border-white/10 p-6 md:p-8 reveal">
+            <h2 class="font-serif text-2xl md:text-4xl font-extrabold">Seorang Uskup dari Myra</h2>
+            <p class="mt-4 text-slate-300 leading-relaxed text-[15px] md:text-base">Jauh sebelum ada kereta luncur, pada abad ke-4 hiduplah <strong>Santo Nikolas</strong>, uskup kota Myra (kini wilayah Turki). Ia dikenal murah hati kepada orang miskin dan anak-anak.</p>
+            <p class="mt-3 text-slate-300 leading-relaxed text-[15px] md:text-base">Konon, ia diam-diam melempar kantong emas lewat jendela sebuah keluarga miskin agar ketiga putrinya bisa menikah. Emas itu jatuh ke kaus kaki yang dijemur dekat perapian. Dari situlah asal tradisi <em>kaus kaki Natal</em>.</p>
+            <p class="mt-4 text-sm text-gold/90">Hari peringatannya: 6 Desember.</p>
+          </article>
+        </div>
+      </section>
+
+      <section data-scene="2" class="min-h-[100svh] flex items-end md:items-center px-4 md:px-5 pb-5 md:pb-0">
+        <div class="mx-auto max-w-6xl w-full">
+          <article class="max-w-lg panel rounded-3xl border border-white/10 p-6 md:p-8 reveal">
+            <h2 class="font-serif text-2xl md:text-4xl font-extrabold">Dari Sint Nicolaas ke Sinterklas</h2>
+            <p class="mt-4 text-slate-300 leading-relaxed text-[15px] md:text-base">Orang Belanda menyebutnya <em>Sinterklaas</em>. Para perantau membawanya ke Amerika menjadi <em>Santa Claus</em>, dan di Indonesia kita mengenalnya sebagai <strong>Sinterklas</strong>.</p>
+            <p class="mt-3 text-slate-300 leading-relaxed text-[15px] md:text-base">Sebuah puisi tahun 1823 memberinya kereta luncur yang ditarik rusa terbang, dan ilustrasi abad ke-19 hingga iklan 1930-an membentuk sosoknya: berjanggut putih, berjas merah, selalu tersenyum.</p>
+          </article>
+        </div>
+      </section>
+
+      <section data-scene="3" class="min-h-[100svh] flex items-end md:items-center px-4 md:px-5 pb-5 md:pb-0">
+        <div class="mx-auto max-w-6xl w-full">
+          <article class="max-w-lg panel rounded-3xl border border-white/10 p-6 md:p-8 reveal">
+            <h2 class="font-serif text-2xl md:text-4xl font-extrabold">Malam yang Penuh Hadiah</h2>
+            <p class="mt-4 text-slate-300 leading-relaxed text-[15px] md:text-base">Dalam cerita, Sinterklas singgah dari atap ke atap dan menurunkan hadiah lewat cerobong asap. Tak ada yang melihatnya, seperti Santo Nikolas yang memberi tanpa ingin dikenal.</p>
+          </article>
+        </div>
+      </section>
+
+      <section data-scene="4" class="min-h-[100svh] flex items-end md:items-center px-4 md:px-5 pb-5 md:pb-0">
+        <div class="mx-auto max-w-6xl w-full">
+          <article class="max-w-lg panel rounded-3xl border border-gold/30 p-6 md:p-8 reveal">
+            <h2 class="font-serif text-2xl md:text-4xl font-extrabold">Bintang yang Lebih Terang</h2>
+            <p class="mt-4 text-slate-300 leading-relaxed text-[15px] md:text-base">Di ujung malam, Sinterklas berhenti di depan sebuah kandang sederhana. Di bawah bintang Betlehem terbaring seorang Bayi.</p>
+            <p class="mt-3 text-slate-300 leading-relaxed text-[15px] md:text-base">Sinterklas hanyalah ikon. Hadiah Natal yang terbesar adalah kasih Allah yang hadir dalam diri <strong>Yesus Kristus</strong>.</p>
+            <blockquote class="mt-4 md:mt-5 border-l-2 border-gold pl-4 font-serif italic text-gold text-base md:text-lg">“Hari ini telah lahir bagimu Juruselamat.”<span class="block not-italic font-sans text-xs text-slate-400 mt-1">Lukas 2:11</span></blockquote>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <!-- KISAH KELAHIRAN YESUS -->
+    <section id="kelahiran" data-scene="5" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-6xl w-full">
+        <div class="max-w-2xl reveal [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
+          <h2 class="font-serif text-4xl md:text-5xl font-extrabold">Malam Kudus di Betlehem</h2>
+          <p class="mt-4 text-slate-300">Kelahiran Yesus menurut Injil Lukas dan Matius.</p>
+        </div>
+        <ol class="mt-10 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <li class="panel rounded-2xl border border-white/10 p-6 reveal">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-serif text-lg text-gold" aria-hidden="true">1</span>
+            <h3 class="font-serif text-xl font-bold mt-3">Kabar dari Malaikat</h3>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">Malaikat Gabriel datang kepada Maria di Nazaret: ia akan mengandung dan melahirkan seorang Anak, yang harus dinamai Yesus.</p>
+            <p class="mt-3 text-xs text-gold/90">Lukas 1:26–38</p>
+          </li>
+          <li class="panel rounded-2xl border border-white/10 p-6 reveal">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-serif text-lg text-gold" aria-hidden="true">2</span>
+            <h3 class="font-serif text-xl font-bold mt-3">Perjalanan ke Betlehem</h3>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">Karena perintah sensus Kaisar Agustus, Yusuf membawa Maria yang sedang mengandung dari Nazaret ke Betlehem, kota Daud.</p>
+            <p class="mt-3 text-xs text-gold/90">Lukas 2:1–5</p>
+          </li>
+          <li class="panel rounded-2xl border border-white/10 p-6 reveal">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-serif text-lg text-gold" aria-hidden="true">3</span>
+            <h3 class="font-serif text-xl font-bold mt-3">Lahir di Kandang</h3>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">Tak ada tempat di penginapan. Maria melahirkan Anaknya, membungkus-Nya dengan kain lampin, dan membaringkan-Nya di palungan.</p>
+            <p class="mt-3 text-xs text-gold/90">Lukas 2:6–7</p>
+          </li>
+          <li class="panel rounded-2xl border border-white/10 p-6 reveal">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-serif text-lg text-gold" aria-hidden="true">4</span>
+            <h3 class="font-serif text-xl font-bold mt-3">Para Gembala</h3>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">Di padang, malaikat mewartakan kabar sukacita kepada para gembala. Mereka bergegas ke Betlehem dan menemukan Bayi itu.</p>
+            <p class="mt-3 text-xs text-gold/90">Lukas 2:8–20</p>
+          </li>
+          <li class="panel rounded-2xl border border-white/10 p-6 reveal">
+            <span class="inline-flex h-9 w-9 items-center justify-center rounded-full bg-gold/15 font-serif text-lg text-gold" aria-hidden="true">5</span>
+            <h3 class="font-serif text-xl font-bold mt-3">Orang Majus dari Timur</h3>
+            <p class="mt-2 text-sm text-slate-300 leading-relaxed">Mengikuti sebuah bintang, orang-orang Majus datang menyembah dan mempersembahkan emas, kemenyan, dan mur.</p>
+            <p class="mt-3 text-xs text-gold/90">Matius 2:1–12</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- MAKNA NATAL -->
+    <section id="makna" data-scene="5" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-6xl w-full">
+        <div class="max-w-2xl reveal [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
+          <h2 class="font-serif text-4xl md:text-5xl font-extrabold">Allah Datang Mendekat</h2>
+          <p class="mt-4 text-slate-300">Bagi umat Katolik dan Kristen, Natal adalah peringatan kelahiran Yesus di Betlehem, saat Allah menjadi manusia dan tinggal di antara kita.</p>
+        </div>
+        <div class="mt-10 grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="panel rounded-2xl border border-white/10 p-6 reveal"><h3 class="font-serif text-xl font-bold text-gold">Inkarnasi</h3><p class="mt-2 text-sm text-slate-300">Sang Firman menjadi manusia: Allah hadir dalam kerendahan sebuah palungan.</p></div>
+          <div class="panel rounded-2xl border border-white/10 p-6 reveal"><h3 class="font-serif text-xl font-bold text-gold">Damai</h3><p class="mt-2 text-sm text-slate-300">Kabar para malaikat kepada gembala: damai sejahtera bagi manusia di bumi.</p></div>
+          <div class="panel rounded-2xl border border-white/10 p-6 reveal"><h3 class="font-serif text-xl font-bold text-gold">Kasih & Berbagi</h3><p class="mt-2 text-sm text-slate-300">Karena telah menerima kasih, kita diajak berbagi, terutama kepada yang kekurangan.</p></div>
+          <div class="panel rounded-2xl border border-white/10 p-6 reveal"><h3 class="font-serif text-xl font-bold text-gold">Harapan</h3><p class="mt-2 text-sm text-slate-300">Terang datang ke dalam dunia; kegelapan tidak akan menguasainya.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TRADISI -->
+    <section id="tradisi" data-scene="5" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-6xl w-full">
+        <div class="max-w-2xl reveal [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
+          <h2 class="font-serif text-4xl md:text-5xl font-extrabold">Tradisi Natal Katolik dan Protestan</h2>
+        </div>
+        <div class="mt-10 grid md:grid-cols-2 gap-5">
+          <div class="panel rounded-3xl border border-white/10 p-7 reveal">
+            <h3 class="font-serif text-2xl font-bold text-gold">Umat Katolik</h3>
+            <ul class="mt-4 space-y-3 text-slate-300 text-sm leading-relaxed">
+              <li><strong class="block text-slate-100">Masa Adven</strong>Empat minggu persiapan dengan lingkaran Adven dan lilinnya.</li>
+              <li><strong class="block text-slate-100">Misa Malam Natal & Misa Hari Raya Natal</strong>Puncak perayaan, 24–25 Desember.</li>
+              <li><strong class="block text-slate-100">Kandang Natal</strong>Tradisi yang dipopulerkan Santo Fransiskus Asisi di Greccio tahun 1223.</li>
+              <li><strong class="block text-slate-100">Masa Natal</strong>Berlangsung hingga Pesta Pembaptisan Tuhan pada awal Januari.</li>
+            </ul>
+          </div>
+          <div class="panel rounded-3xl border border-white/10 p-7 reveal">
+            <h3 class="font-serif text-2xl font-bold text-gold">Umat Kristen Protestan</h3>
+            <ul class="mt-4 space-y-3 text-slate-300 text-sm leading-relaxed">
+              <li><strong class="block text-slate-100">Ibadah Malam Natal</strong>Kebaktian penuh lilin, sering ditutup dengan lagu “Malam Kudus”.</li>
+              <li><strong class="block text-slate-100">Pohon Natal</strong>Tradisi dari Jerman yang kini menghiasi rumah dan gereja di seluruh dunia.</li>
+              <li><strong class="block text-slate-100">Perayaan Natal bersama</strong>Drama Natal, paduan suara, dan sekolah minggu.</li>
+              <li><strong class="block text-slate-100">Kunjungan kasih</strong>Berbagi kepada panti asuhan, lansia, dan sesama.</li>
+            </ul>
+          </div>
+        </div>
+        <p class="mt-6 panel rounded-2xl border border-white/10 p-5 text-sm text-slate-300 reveal"><strong class="text-slate-100">Di Indonesia</strong>, Natal juga berarti gereja yang penuh sesak, kue kering di meja tamu, <em>open house</em> untuk tetangga dari berbagai iman, dan pulang kampung berkumpul dengan keluarga.</p>
+      </div>
+    </section>
+
+    <!-- JADWAL -->
+    <!-- Jadwal di bawah ini CONTOH. Ganti jam dan nama gereja sesuai jadwal resmi paroki/gereja Anda. -->
+    <section id="jadwal" data-scene="5" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-6xl w-full">
+        <div class="max-w-2xl reveal [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">
+          <h2 class="font-serif text-4xl md:text-5xl font-extrabold">Misa & Ibadah Natal 2026</h2>
+        </div>
+        <p class="mt-4 text-sm text-gold reveal [text-shadow:0_2px_12px_rgba(0,0,0,.9)]">Contoh jadwal. Pastikan jam yang berlaku di paroki atau gereja Anda.</p>
+        <div class="mt-6 grid md:grid-cols-2 gap-5">
+          <div class="panel rounded-3xl border border-white/10 p-6 md:p-7 reveal">
+            <h3 class="font-serif text-2xl font-bold text-gold">Gereja Katolik</h3>
+            <ul class="mt-3">
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Kamis, 24 Des</span>
+                <span><span class="block font-semibold text-slate-100">Misa Malam Natal</span><span class="text-sm text-slate-400">17.00 · 20.00 · 23.00 WIB</span></span>
+              </li>
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Jumat, 25 Des</span>
+                <span><span class="block font-semibold text-slate-100">Misa Hari Raya Natal</span><span class="text-sm text-slate-400">07.00 · 09.00 · 17.00 WIB</span></span>
+              </li>
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Minggu, 27 Des</span>
+                <span><span class="block font-semibold text-slate-100">Pesta Keluarga Kudus</span><span class="text-sm text-slate-400">Mengikuti jadwal Misa Minggu</span></span>
+              </li>
+            </ul>
+          </div>
+          <div class="panel rounded-3xl border border-white/10 p-6 md:p-7 reveal">
+            <h3 class="font-serif text-2xl font-bold text-gold">Gereja Protestan</h3>
+            <ul class="mt-3">
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Kamis, 24 Des</span>
+                <span><span class="block font-semibold text-slate-100">Ibadah Malam Natal</span><span class="text-sm text-slate-400">18.00 · 21.00 WIB</span></span>
+              </li>
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Jumat, 25 Des</span>
+                <span><span class="block font-semibold text-slate-100">Ibadah Natal I & II</span><span class="text-sm text-slate-400">07.00 · 10.00 WIB</span></span>
+              </li>
+              <li class="flex gap-4 py-3 border-t border-white/10 first:border-t-0">
+                <span class="w-24 shrink-0 text-sm text-gold">Sabtu, 26 Des</span>
+                <span><span class="block font-semibold text-slate-100">Ibadah Natal Kedua</span><span class="text-sm text-slate-400">09.00 WIB</span></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KARTU UCAPAN -->
+    <section id="ucapan" data-scene="6" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-5xl w-full grid md:grid-cols-2 gap-6 items-center">
+        <form id="card-form" class="panel rounded-3xl border border-white/10 p-6 md:p-8 reveal" novalidate>
+          <h2 class="font-serif text-3xl md:text-4xl font-extrabold">Kirim Salam Natal</h2>
+          <label for="card-to" class="block mt-6 text-sm font-medium">Untuk <span class="text-slate-400 font-normal">(opsional)</span></label>
+          <input id="card-to" maxlength="40" autocomplete="off" placeholder="Keluarga Tercinta" class="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          <label for="card-from" class="block mt-4 text-sm font-medium">Dari</label>
+          <input id="card-from" maxlength="40" autocomplete="name" placeholder="Nama Anda" aria-describedby="card-from-err" class="mt-2 w-full rounded-xl border border-white/15 bg-white/5 px-4 py-3 text-slate-100 placeholder:text-slate-500 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40" />
+          <p id="card-from-err" class="hidden mt-2 text-sm text-red-300">Isi nama Anda dulu agar penerima tahu siapa pengirimnya.</p>
+          <label for="card-msg" class="block mt-4 text-sm font-medium">Pesan</label>
+          <select id="card-msg" class="mt-2 w-full rounded-xl border border-white/15 bg-night px-4 py-3 text-slate-100 focus:border-gold focus:outline-none focus:ring-2 focus:ring-gold/40">
+            <option>Selamat Natal! Kiranya damai dan sukacita kelahiran Kristus memenuhi rumah dan hatimu.</option>
+            <option>Selamat Natal 2026 dan Tahun Baru 2027. Tuhan Yesus memberkati kita sekeluarga.</option>
+            <option>Terang Natal menyertai langkahmu. Semoga kasih-Nya membawa harapan baru di tahun yang akan datang.</option>
+          </select>
+          <div class="mt-6 flex flex-wrap gap-3">
+            <button type="submit" class="rounded-full bg-holly px-5 py-3 font-semibold hover:bg-red-700 transition">Bagikan Ucapan</button>
+            <button type="button" id="card-copy" class="rounded-full border border-gold/60 px-5 py-3 font-semibold text-gold hover:bg-gold/10 transition">Salin Teks</button>
+          </div>
+          <p id="card-status" class="mt-3 min-h-5 text-sm text-gold" aria-live="polite"></p>
+        </form>
+        <figure class="rounded-3xl border border-gold/40 bg-gradient-to-br from-[#7a0c1c] via-[#3a0a18] to-night p-8 text-center shadow-2xl reveal" aria-label="Pratinjau kartu ucapan">
+          <div class="text-4xl" aria-hidden="true">✦</div>
+          <p id="prev-to" class="mt-4 text-sm uppercase tracking-[.25em] text-gold/90">Untuk Keluarga Tercinta</p>
+          <blockquote id="prev-msg" class="mt-5 font-serif text-2xl italic leading-snug text-slate-50"></blockquote>
+          <figcaption id="prev-from" class="mt-6 text-sm text-gold">Dari Nama Anda</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <!-- HITUNG MUNDUR -->
+    <section id="hitung" data-scene="6" class="min-h-screen flex items-center px-4 md:px-5 py-24">
+      <div class="mx-auto max-w-3xl w-full text-center panel rounded-3xl border border-gold/30 p-8 md:p-12 reveal">
+        <h2 id="cd-title" class="font-serif text-3xl md:text-5xl font-extrabold">Natal Sebentar Lagi</h2>
+        <div id="countdown" class="mt-8 grid grid-cols-4 gap-2 md:gap-3" aria-live="polite">
+          <div class="rounded-2xl bg-white/5 py-3 md:p-4"><div data-u="d" class="font-serif text-3xl md:text-5xl text-gold">--</div><div class="text-xs text-slate-400 mt-1">Hari</div></div>
+          <div class="rounded-2xl bg-white/5 py-3 md:p-4"><div data-u="h" class="font-serif text-3xl md:text-5xl text-gold">--</div><div class="text-xs text-slate-400 mt-1">Jam</div></div>
+          <div class="rounded-2xl bg-white/5 py-3 md:p-4"><div data-u="m" class="font-serif text-3xl md:text-5xl text-gold">--</div><div class="text-xs text-slate-400 mt-1">Menit</div></div>
+          <div class="rounded-2xl bg-white/5 py-3 md:p-4"><div data-u="s" class="font-serif text-3xl md:text-5xl text-gold">--</div><div class="text-xs text-slate-400 mt-1">Detik</div></div>
+        </div>
+        <p class="mt-8 font-serif italic text-lg md:text-xl text-slate-200">Selamat Natal 2026 dan Tahun Baru 2027.<br />Tuhan memberkati kita semua.</p>
+      </div>
+    </section>
+
+    <footer class="relative z-10 text-center text-xs text-slate-400 pb-10 px-5">✦ Damai Natal · Musik: “Natal Milik Kita Semua” (Black Productions, YouTube) · Animasi 3D dengan Three.js</footer>
+  </main>
+
+  <!-- Hitung mundur + animasi muncul -->
+  <script data-cfasync="false">
+    const target = new Date('2026-12-25T00:00:00');
+    const pad = n => String(n).padStart(2, '0');
+    function tick() {
+      const diff = target - new Date();
+      if (diff <= 0) {
+        document.getElementById('cd-title').textContent = 'Selamat Hari Natal!';
+        document.getElementById('countdown').classList.add('hidden');
+        return;
+      }
+      const s = Math.floor(diff / 1000);
+      const v = { d: Math.floor(s / 86400), h: Math.floor(s / 3600) % 24, m: Math.floor(s / 60) % 60, s: s % 60 };
+      for (const k in v) document.querySelector(`[data-u="${k}"]`).textContent = pad(v[k]);
+    }
+    tick(); setInterval(tick, 1000);
+
+    // ---------- Kartu ucapan ----------
+    const $ = id => document.getElementById(id);
+    const cardText = () => {
+      const to = $('card-to').value.trim(), from = $('card-from').value.trim();
+      const link = location.protocol.startsWith('http') ? '\n\n' + location.origin + location.pathname : '';
+      return (to ? `Untuk ${to}:\n` : '') + `${$('card-msg').value}\nDari ${from}${link}`;
+    };
+    function preview() {
+      $('prev-to').textContent = 'Untuk ' + ($('card-to').value.trim() || 'Keluarga Tercinta');
+      $('prev-msg').textContent = `“${$('card-msg').value}”`;
+      $('prev-from').textContent = 'Dari ' + ($('card-from').value.trim() || 'Nama Anda');
+    }
+    function fromValid() {
+      const ok = !!$('card-from').value.trim();
+      $('card-from-err').classList.toggle('hidden', ok);
+      $('card-from').setAttribute('aria-invalid', !ok);
+      if (!ok) $('card-from').focus();
+      return ok;
+    }
+    ['card-to', 'card-from', 'card-msg'].forEach(id => $(id).addEventListener('input', preview));
+    $('card-from').addEventListener('blur', () => $('card-from').value.trim() && fromValid());
+    preview();
+    $('card-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      if (!fromValid()) return;
+      const text = cardText();
+      if (navigator.share) {
+        try { await navigator.share({ title: 'Selamat Natal', text }); return; }
+        catch (err) { if (err.name === 'AbortError') return; }
+      }
+      window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+    });
+    $('card-copy').addEventListener('click', async () => {
+      if (!fromValid()) return;
+      try { await navigator.clipboard.writeText(cardText()); $('card-status').textContent = 'Teks ucapan disalin. Tinggal tempel di aplikasi chat.'; }
+      catch { $('card-status').textContent = 'Gagal menyalin otomatis. Silakan salin teks dari kartu secara manual.'; }
+    });
+
+    // ---------- Musik latar: pemutar embed YouTube, langsung diputar (autoplay) saat tombol Musik diklik ----------
+    const btn = $('music'), player = $('player'), yt = $('yt');
+    let musicOn = false;
+    function setMusic(on) {
+      musicOn = on;
+      yt.src = on ? yt.dataset.src : 'about:blank'; // about:blank unloads the player = stop
+      player.classList.toggle('hidden', !on);
+      btn.setAttribute('aria-pressed', on);
+      $('music-label').textContent = on ? 'Hentikan Musik' : 'Putar Musik';
+      $('music-icon').textContent = on ? '❚❚' : '♪';
+    }
+    btn.addEventListener('click', () => setMusic(!musicOn));
+    // Browser melarang suara sebelum ada klik, jadi tombol di layar pembuka yang memulai musik. Esc = masuk tanpa musik.
+    $('opening').showModal();
+    $('opening-enter').addEventListener('click', () => { $('opening').close(); setMusic(true); });
+    // ✕ / Esc only hide the panel; the song keeps playing until "Hentikan Musik".
+    const hidePlayer = () => { player.classList.add('hidden'); btn.focus(); };
+    $('player-close').addEventListener('click', hidePlayer);
+    addEventListener('keydown', e => e.key === 'Escape' && !player.classList.contains('hidden') && hidePlayer());
+
+    const ro = new IntersectionObserver(es => es.forEach(e => e.isIntersecting && e.target.classList.add('show')), { threshold: .15 });
+    document.querySelectorAll('.reveal').forEach(el => ro.observe(el));
+  </script>
+
+  <!-- Adegan 3D -->
+  <script src="assets/scene.js" defer data-cfasync="false"></script>
+</body>
+</html>
